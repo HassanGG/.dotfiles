@@ -23,15 +23,6 @@ $editors = @(
 			(Join-Path $env:LOCALAPPDATA "Programs\VSCodium\bin\codium.cmd"),
 			"C:\Program Files\VSCodium\bin\codium.cmd"
 		)
-	},
-	@{
-		Name = "Antigravity IDE"
-		UserDir = Join-Path $env:APPDATA "Antigravity IDE\User"
-		CliNames = @("antigravity-ide")
-		CliCandidates = @(
-			(Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\bin\antigravity-ide.cmd"),
-			"C:\Program Files\Antigravity IDE\bin\antigravity-ide.cmd"
-		)
 	}
 )
 
@@ -94,6 +85,11 @@ foreach ($editor in $editors) {
 	} else {
 		Write-Host "  CLI not found for $($editor.Name); skipping extension install." -ForegroundColor Yellow
 	}
+}
+
+$antigravitySync = Join-Path $scriptDir "sync-antigravity.ps1"
+if (Test-Path $antigravitySync) {
+	& $antigravitySync
 }
 
 Write-Host "VS Code / VSCodium / Antigravity IDE dotfiles setup complete." -ForegroundColor Green
