@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "experimental": {
+    "mcp_apps": true
+  },
+  "mcp": {
+    "servers": {
+      "drive": {
+        "type": "remote",
+        "url": "https://drivemcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "{file:~/.secrets/google-drive-client-id}",
+          "client_secret": "{file:~/.secrets/google-drive-client-secret}",
+          "scope": "https://www.googleapis.com/auth/drive"
+        }
+      }
+    }
+  }
+}
