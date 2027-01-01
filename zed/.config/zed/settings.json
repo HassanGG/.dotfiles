@@ -7,10 +7,14 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "diff_view_style": "unified",
+  "which_key": {
+    "enabled": true
+  },
   "proxy": "",
   "autosave": {
     "after_delay": {
-      "milliseconds": 1000
+      "milliseconds": 500
     }
   },
   "agent_servers": {
@@ -40,7 +44,7 @@
     "trust_all_worktrees": true
   },
   "vim_mode": true,
-  "base_keymap": "VSCode",
+  "base_keymap": "Zed",
   "icon_theme": {
     "mode": "dark",
     "light": "Zed (Default)",

@@ -1,59 +1,60 @@
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$sourceDir = Join-Path $scriptDir ".config\zed"
+$sourceDir = (Resolve-Path (Join-Path $scriptDir ".config\zed")).Path
 $targetDir = Join-Path $env:APPDATA "Zed"
-
-if (-not (Test-Path $targetDir)) {
-	New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-}
-
-$files = @("settings.json", "keymap.json")
 
 Write-Host "==> Configuring Zed" -ForegroundColor Cyan
 
-foreach ($file in $files) {
-	$sourcePath = Join-Path $sourceDir $file
-	$targetPath = Join-Path $targetDir $file
-
-	if (-not (Test-Path $sourcePath)) {
-		Write-Host "  Skipping missing source file: $sourcePath" -ForegroundColor Yellow
-		continue
-	}
-
-	$sourceHash = (Get-FileHash -Path $sourcePath -Algorithm SHA256).Hash
-
-	if (Test-Path $targetPath) {
-		$alreadyLinked = $false
-		try {
-			$sourceInfo = Get-Item -Path $sourcePath -Force
-			$targetInfo = Get-Item -Path $targetPath -Force
-			if ($targetInfo.LinkType -eq "HardLink" -and $targetInfo.Target -contains $sourceInfo.FullName) {
-				$alreadyLinked = $true
+if (Test-Path $targetDir) {
+	$item = Get-Item -Path $targetDir -Force
+	if ($item.LinkType -eq "Junction" -or $item.LinkType -eq "SymbolicLink") {
+		$currentTargets = @($item.Target) | ForEach-Object { $_.TrimEnd('\') }
+		if ($currentTargets -contains $sourceDir.TrimEnd('\')) {
+			Write-Host "  Already linked $targetDir -> $sourceDir" -ForegroundColor Green
+			Write-Host "Zed dotfiles setup complete." -ForegroundColor Green
+			exit 0
+		}
+		# Safe junction unlink without recursing into target contents in PS 5.1
+		[System.IO.Directory]::Delete($targetDir, $false)
+		Write-Host "  Removed previous link at $targetDir" -ForegroundColor Yellow
+	} else {
+		$hasDiff = $false
+		$existingFiles = Get-ChildItem -Path $targetDir -File -Recurse -Force -ErrorAction SilentlyContinue
+		foreach ($f in $existingFiles) {
+			$rel = $f.FullName.Substring($targetDir.Length).TrimStart('\')
+			$srcFile = Join-Path $sourceDir $rel
+			if (-not (Test-Path $srcFile)) {
+				$hasDiff = $true
+				break
 			}
-		} catch {}
-
-		if ($alreadyLinked) {
-			Write-Host "  Already linked $targetPath -> $sourcePath" -ForegroundColor Green
-			continue
+			$h1 = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash
+			$h2 = (Get-FileHash -Path $srcFile -Algorithm SHA256).Hash
+			if ($h1 -ne $h2) {
+				$hasDiff = $true
+				break
+			}
 		}
 
-		$targetHash = (Get-FileHash -Path $targetPath -Algorithm SHA256).Hash
-		if ($targetHash -ne $sourceHash) {
-			$backup = "$targetPath.bak"
-			Copy-Item -Path $targetPath -Destination $backup -Force
-			Write-Host "  Backed up existing $file to $backup" -ForegroundColor Yellow
+		if ($hasDiff) {
+			$backupDir = "$targetDir.bak"
+			if (Test-Path $backupDir) {
+				$backupDir = "$targetDir.bak.$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+			}
+			Move-Item -Path $targetDir -Destination $backupDir -Force
+			Write-Host "  Backed up existing Zed config folder to $backupDir" -ForegroundColor Yellow
+		} else {
+			Remove-Item -Path $targetDir -Recurse -Force
+			Write-Host "  Replaced synced directory at $targetDir" -ForegroundColor DarkGray
 		}
-		Remove-Item -Path $targetPath -Force
-	}
-
-	try {
-		New-Item -ItemType HardLink -Path $targetPath -Target $sourcePath | Out-Null
-		Write-Host "  Hardlinked $targetPath -> $sourcePath" -ForegroundColor Green
-	} catch {
-		Copy-Item -Path $sourcePath -Destination $targetPath -Force
-		Write-Host "  Copied $sourcePath -> $targetPath (hardlink unavailable)" -ForegroundColor Yellow
 	}
 }
 
+$parentDir = Split-Path -Parent $targetDir
+if (-not (Test-Path $parentDir)) {
+	New-Item -ItemType Directory -Force -Path $parentDir | Out-Null
+}
+
+New-Item -ItemType Junction -Path $targetDir -Target $sourceDir | Out-Null
+Write-Host "  Linked $targetDir -> $sourceDir" -ForegroundColor Green
 Write-Host "Zed dotfiles setup complete." -ForegroundColor Green
