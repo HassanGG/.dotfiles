@@ -7,9 +7,13 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  "git": {
+    "diff_base": "head"
+  },
   "diff_view_style": "unified",
   "which_key": {
-    "enabled": true
+    "enabled": true,
+    "delay_ms": 300
   },
   "proxy": "",
   "autosave": {
@@ -27,8 +31,23 @@
     }
   },
   "relative_line_numbers": "enabled",
+  "vertical_scroll_margin": 8,
+  "cursor_blink": false,
+  "vim": {
+    "use_system_clipboard": "never",
+    "use_smartcase_find": true,
+    "toggle_relative_line_numbers": true,
+    "highlight_on_yank_duration": 180
+  },
   "edit_predictions": {
-    "provider": "zed"
+    "provider": "ollama",
+    "ollama": {
+      "api_url": "http://localhost:11434",
+      "model": "qwen2.5-coder:3b-base",
+      "prompt_format": "qwen",
+      "max_output_tokens": 128,
+      "prediction_debounce": 200
+    }
   },
   "agent": {
     "favorite_models": [],
